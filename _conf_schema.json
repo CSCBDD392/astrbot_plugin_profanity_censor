@@ -1,0 +1,241 @@
+{
+  "enable_capture": {
+    "description": "启用消息采集",
+    "type": "bool",
+    "default": true,
+    "hint": "开启后监听消息并落盘为当日日志。关闭后不再采集新消息，但已采集的数据仍可正常分析。"
+  },
+  "platform_scope": {
+    "description": "采集哪些平台",
+    "type": "string",
+    "default": "onebot",
+    "options": ["onebot", "all"],
+    "hint": "onebot（默认）：只采集 OneBot 11(aiocqhttp) 消息。all：所有平台都采集——本插件只依赖消息文本，任何能提供文本的适配器（官方QQ、Telegram 等）都能用。"
+  },
+  "extra_platforms": {
+    "description": "额外采集的平台名",
+    "type": "list",
+    "default": [],
+    "hint": "platform_scope=onebot 时生效。填写额外要采集的平台名（如 qq_official、telegram），与 aiocqhttp 一起采集。"
+  },
+  "platform_id": {
+    "description": "限定平台实例 ID",
+    "type": "string",
+    "default": "",
+    "hint": "留空表示监听该平台的所有实例。多开多个 QQ 号时填写对应平台 ID（WebUI 平台配置里的 ID 字段），避免重复采集。"
+  },
+  "group_whitelist": {
+    "description": "只采集这些群（群号）",
+    "type": "list",
+    "default": [],
+    "hint": "留空表示采集全部群聊。填写后只采集名单内群号的消息，私聊不受影响（私聊由 private_whitelist 控制）。"
+  },
+  "private_whitelist": {
+    "description": "只采集这些 QQ 的私聊",
+    "type": "list",
+    "default": [],
+    "hint": "留空表示采集全部私聊。填写后只采集名单内 QQ 号发来的私聊消息。"
+  },
+  "ignore_self": {
+    "description": "忽略机器人自己发送的消息",
+    "type": "bool",
+    "default": true,
+    "hint": "建议保持开启，避免机器人回复内容被计入脏话统计。"
+  },
+  "min_message_length": {
+    "description": "最短采集长度",
+    "type": "int",
+    "default": 1,
+    "hint": "文本长度小于该值的消息不采集（图片/表情/纯语音消息本身也会被过滤）。"
+  },
+  "keep_days": {
+    "description": "原始日志保留天数",
+    "type": "int",
+    "default": 30,
+    "hint": "只保留最近 N 天的原始消息日志（JSONL），更早的自动删除。只影响原始日志，不影响已写入的结果 JSON 和报告。"
+  },
+  "max_snippets": {
+    "description": "每天最多送 AI 的片段数",
+    "type": "int",
+    "default": 400,
+    "hint": "一天内去重后的疑似片段上限，超出部分按出现顺序截断。设小可严格控制成本，建议 200-600。"
+  },
+
+  "extra_words": {
+    "description": "追加候选词",
+    "type": "list",
+    "default": [],
+    "hint": "除内置词库外额外关心的词，命中后会作为候选送去 AI 复核。填裸词即可，如「八嘎」「巴子」。"
+  },
+  "external_wordlist_path": {
+    "description": "外部词库文件路径",
+    "type": "string",
+    "default": "",
+    "hint": "可选。读取一个已有 JSON 词库（支持 {\"words\":[...]} 结构，如桌面上的 SensitiveLexicon.json）作为补充候选词。留空则不读取。注意：不要把本插件的输出文件同时当输入，否则会自我循环——若必须如此，请留空此项。"
+  },
+  "whitelist_words": {
+    "description": "误报豁免词",
+    "type": "list",
+    "default": [],
+    "hint": "这些词出现时，其所在区间不会被判定为脏话。用于处理「日」「干」「靠」等常见误报场景，如填「日更」「干货」。"
+  },
+
+  "analysis_time": {
+    "description": "每日分析时间 (HH:MM)",
+    "type": "string",
+    "default": "03:30",
+    "hint": "每天该时刻自动分析「前一天」的数据并写入 JSON。凌晨执行可保证当日消息完整。时区跟随服务器本地时区。"
+  },
+  "analysis_target_day": {
+    "description": "分析哪一天的数据",
+    "type": "string",
+    "default": "yesterday",
+    "options": ["yesterday", "today"],
+    "hint": "yesterday：分析昨天 00:00-23:59 的消息（推荐）。today：分析当天截至执行时刻的消息。"
+  },
+  "max_catchup_days": {
+    "description": "补跑最大天数",
+    "type": "int",
+    "default": 7,
+    "hint": "若机器人在分析时刻处于离线状态，启动后会补跑过去 N 天内尚未分析过的日期。设为 0 关闭补跑。"
+  },
+  "state_dir": {
+    "description": "数据目录",
+    "type": "string",
+    "default": "",
+    "hint": "存放每日原始消息、分析中间结果与成本统计。留空则使用 AstrBot 的 data/plugin_data/astrbot_plugin_profanity_censor。"
+  },
+
+  "output_json_path": {
+    "description": "结果 JSON 路径",
+    "type": "string",
+    "default": "~/Desktop/SensitiveLexicon.json",
+    "hint": "最终写入的 JSON 文件。支持 ~、%USERPROFILE%、相对路径（相对 AstrBot 根目录）。Windows 下 ~/Desktop 会自动解析为真实桌面路径（含 OneDrive 重定向）。"
+  },
+  "json_write_mode": {
+    "description": "JSON 写入方式",
+    "type": "string",
+    "default": "merge",
+    "options": ["merge", "overwrite"],
+    "hint": "merge：保留文件中已有的全部字段与词条，仅追加新识别出的词（最安全，适合词库型 JSON）。overwrite：整份文件按 analysis 结果重写（注意：会丢弃文件里原有内容）。建议保持 merge。"
+  },
+  "json_field_mode": {
+    "description": "新词写入字段",
+    "type": "string",
+    "default": "auto",
+    "options": ["auto", "words"],
+    "hint": "auto：自动识别文件中已有的词条数组字段（如 words），写回同一数组。words：强制写入顶部的 words 数组。若目标文件结构特殊，请保持 auto。"
+  },
+  "json_extra_fields": {
+    "description": "额外写入字段 (JSON)",
+    "type": "text",
+    "default": "",
+    "hint": "可选。填写一个 JSON 对象，其字段会合并进结果文件顶层，例如 {\"lastUpdateDate\": \"auto\"}。值为 auto 时填入分析日期。留空则不写入任何额外字段。"
+  },
+  "json_indent": {
+    "description": "JSON 缩进",
+    "type": "int",
+    "default": 2,
+    "hint": "写入 JSON 的缩进空格数，0 表示紧凑单行。"
+  },
+  "backup_before_write": {
+    "description": "写入前备份",
+    "type": "bool",
+    "default": true,
+    "hint": "每次写入前把原文件备份到同目录的 .bak 文件夹，写入失败可手工回滚。"
+  },
+  "dry_run": {
+    "description": "演练模式",
+    "type": "bool",
+    "default": false,
+    "hint": "开启后只做分析与日志，不写 JSON 文件。首次部署建议先开一次确认效果。"
+  },
+
+  "provider_id": {
+    "description": "分析用模型",
+    "type": "string",
+    "_special": "select_provider",
+    "default": "deepseek/deepseek-flash",
+    "hint": "两轮识别使用的 LLM。第二轮只做分级，用便宜的模型（如 deepseek-flash）即可，对成本影响最大。"
+  },
+  "local_only": {
+    "description": "纯本地模式（不调用 AI）",
+    "type": "bool",
+    "default": false,
+    "hint": "开启后完全不调用 LLM：只根据本地词库判定，歧义词（牛逼/卧槽 等）不写入 JSON。适合流量大又想零成本的情况。"
+  },
+  "ai_round1_enabled": {
+    "description": "启用第一轮 AI 复核",
+    "type": "bool",
+    "default": true,
+    "hint": "关闭后所有候选片段直接进入第二轮分级（省一次调用，但第二轮上下文变少，准确率下降）。"
+  },
+  "round1_max_snippets": {
+    "description": "每批第一轮片段数",
+    "type": "int",
+    "default": 60,
+    "hint": "第一轮把疑似片段按编号批量送入 AI，数字越大调用次数越少、但单次 prompt 越长。建议 40-80。"
+  },
+  "round2_max_terms": {
+    "description": "每批第二轮词数",
+    "type": "int",
+    "default": 80,
+    "hint": "第二轮按去重后的候选词分级，数字越大调用次数越少。建议 60-100。"
+  },
+  "max_ai_calls_per_run": {
+    "description": "单次分析最大 AI 调用次数",
+    "type": "int",
+    "default": 8,
+    "hint": "防止异常数据（如几千条脏话）导致一次分析刷爆预算。超出后剩余候选按本地规则兜底并记录在报告中。"
+  },
+
+  "cost_currency": {
+    "description": "计价单位",
+    "type": "string",
+    "default": "CNY",
+    "hint": "仅用于成本统计显示，不影响调用。"
+  },
+  "price_per_1k_input": {
+    "description": "每千输入 token 价格（元）",
+    "type": "float",
+    "default": 0.002,
+    "hint": "默认 0.002 = DeepSeek 官方价 2元/百万 token（DeepSeek-V4.1-Flash-1017 高峰时段缓存未命中价，属保守取值）。若使用其他模型请自行查询官方价格后修改。"
+  },
+  "price_per_1k_output": {
+    "description": "每千输出 token 价格（元）",
+    "type": "float",
+    "default": 0.008,
+    "hint": "默认 0.008 = DeepSeek 官方价 8元/百万 token（DeepSeek-V4.1-Flash-1017 高峰时段价，属保守取值）。若使用其他模型请自行查询官方价格后修改。"
+  },
+  "weekly_budget": {
+    "description": "每周成本警戒线",
+    "type": "float",
+    "default": 10,
+    "hint": "统计最近 7 天累计花费，超过该值后自动降级为「纯本地模式」，直到下个自然周。"
+  },
+  "weekly_budget_hard": {
+    "description": "每周成本硬上限",
+    "type": "float",
+    "default": 20,
+    "hint": "超过该值立即停止所有 AI 调用，仅用本地规则。两个预算都按滚动 7 天计算。"
+  },
+
+  "notify_session": {
+    "description": "报告推送会话",
+    "type": "string",
+    "default": "",
+    "hint": "可选。填写完整 UMO（如 aiocqhttp:GroupMessage:default_123456）或直接填群号。分析完成后推送简要报告。留空不推送。"
+  },
+  "notify_on_error": {
+    "description": "出错时也推送",
+    "type": "bool",
+    "default": true,
+    "hint": "分析异常时向 notify_session 推送错误摘要。"
+  },
+  "admin_qq": {
+    "description": "管理员 QQ",
+    "type": "list",
+    "default": [],
+    "hint": "名单内的 QQ 可在私聊中使用 /脏话分析 等管理指令（AstrBot 全局管理员同样可用）。"
+  }
+}

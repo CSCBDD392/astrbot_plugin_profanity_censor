@@ -1,0 +1,26 @@
+name: astrbot_plugin_profanity_censor
+display_name: 脏话巡查与词库归档
+desc: 采集 OneBot 11 私聊/群聊消息，每日定时用本地规则粗筛 + AI 两轮识别脏话，按现有 JSON 结构把结果写入词库文件，并统计 token 与花费。
+short_desc: 本地粗筛 + AI 两轮识别脏话，结果写入 JSON 词库。
+author: CSCBDD392
+version: 1.0.0
+repo: https://github.com/CSCBDD392/astrbot_plugin_profanity_censor
+astrbot_version: ">=4.9,<5"
+support_platforms:
+  - aiocqhttp
+  - qq_official
+  - qq_official_webhook
+  - telegram
+  - discord
+  - slack
+  - lark
+  - dingtalk
+  - wecom
+  - wecom_ai_bot
+  - kook
+  - satori
+  - misskey
+  - matrix
+  - mattermost
+  - vocechat
+  - line
